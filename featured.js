@@ -1,1 +1,1 @@
-window.FEATURED = {"date": "2026-11-28", "toban": "4811", "name": "向井田佑紀", "k": "B1", "age": 37, "br": "広島", "catch": "尼崎巧者", "basis": "尼崎で際立って好成績のため（詳しくは下の「当地」欄）", "venue": "尼崎", "races": [4, 12], "reason": "home"};
+window.FEATURED = {"date": "2026-11-29", "toban": "3872", "name": "岡田憲行", "k": "A2", "age": 50, "br": "大阪", "catch": "浜名湖の逃げ切り屋", "basis": "浜名湖で際立って好成績、かつ「逃げ」が持ち味のため（詳しくは下の「当地」欄）", "venue": "浜名湖", "races": [4, 11], "reason": "home"};
