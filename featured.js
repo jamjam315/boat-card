@@ -1,1 +1,1 @@
-window.FEATURED = {"date": "2026-12-05", "toban": "5416", "name": "龍田真白", "k": "B1", "age": 20, "br": "三重", "catch": "戸田の一発まくり屋", "basis": "戸田で際立って好成績、かつ「まくり」が持ち味のため（詳しくは下の「当地」欄）。若手（20歳）", "venue": "戸田", "races": [12], "reason": "home"};
+window.FEATURED = {"date": "2026-12-06", "toban": "4044", "name": "湯川浩司", "k": "A1", "age": 46, "br": "大阪", "catch": "蒲郡巧者", "basis": "蒲郡で際立って好成績のため（詳しくは下の「当地」欄）", "venue": "蒲郡", "races": [3, 10], "reason": "home"};
