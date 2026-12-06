@@ -174,7 +174,18 @@ jobs:
           git add renren.json maezuke.json
           git add -A race/
           git diff --staged --quiet || git commit -m "update data ($(TZ=Asia/Tokyo date +%Y-%m-%d))"
-          git push
+          # 走っている間に別の push があると弾かれ、その日の data.js が公開されない。
+          # 2026-12-06 07:40 の便は、6時間半遅れて 07:33 に動いた結果収集(results.yml)に
+          # 先を越されて弾かれ、12:27 の便が動くまでサイトが前日のままだった。
+          # results.yml・x_state のコミットとは触るファイルが重ならないので、rebase して数回やり直す。
+          # 重なるのは weekly.yml の sitemap.xml / site_lastmod.json だけで、そこが衝突したら
+          # 従来どおり失敗で止まる(notify-failure が Issue を立て、後の便で作り直す)。
+          for i in 1 2 3; do
+            git push && exit 0
+            echo "pushが弾かれたのでrebaseして再試行 ($i/3)"
+            git pull --rebase origin main || exit 1
+          done
+          exit 1
 
       # data.jsをpushした直後に置いているのは、ここからGitHub Pagesの反映が
       # 始まるため(いちばん早く通知できる)。結果データの警報(最後のステップ)
