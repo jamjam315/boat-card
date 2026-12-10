@@ -366,6 +366,36 @@ def kyusoku_window(today_iso):
             f"{start_y}年後期審査（11/1〜4/30）", f"{start_y + 1}年7月〜12月に適用")
 
 
+# 期の途中の「出走ペース」(2026-12-10)。
+# 出走70回(B2は50回)は審査期間6か月ぶんの合計なので、期が替わってからしばらくは
+# 誰も届かない(2026後期は開始39日目で最多34走)。X投稿(x_kyusoku_watch.py)が
+# ok だけを「圏内」に数えていたため、期替わりから毎晩「圏内 0人」と出ていた。
+# そこで「期間を経過日数で按分した出走数」に届いているかを ok_pace として別に出す。
+# ok / ok_starts(実際に70回・50回へ届いたか)の意味は変えない。kyusoku.html が
+# 「要件をすべて満たす行に金の線」と説明しているため。
+# 下限は、1〜2走だけの選手を「ペース内」と呼ばないための足切り(1節ぶんの目安)。
+KYU_PACE_MIN_STARTS = 10
+
+
+def kyusoku_days(date_from, date_to, data_to):
+    """(経過日数, 期間の総日数)。経過は開始日〜データ最終日(両端を含む)。
+    データがまだ無い(data_to が None)ときの経過は 0。"""
+    d0 = datetime.date.fromisoformat(date_from)
+    total = (datetime.date.fromisoformat(date_to) - d0).days + 1
+    if not data_to:
+        return 0, total
+    elapsed = (datetime.date.fromisoformat(data_to) - d0).days + 1
+    return max(0, min(elapsed, total)), total
+
+
+def kyusoku_pace_starts(req_starts, elapsed, total):
+    """いまの時点で「このペースなら期末に req_starts 回へ届く」と言える出走数。
+    按分(切り上げ)と下限の大きいほう。ただし本来の要件 req_starts は超えない。
+    期末には req_starts と一致するので、そこでは ok_pace と ok が同じになる。"""
+    prorated = -(-req_starts * elapsed // total)   # 整数の切り上げ
+    return min(req_starts, max(KYU_PACE_MIN_STARTS, prorated))
+
+
 def kyusoku_round2(x):
     """小数3位を四捨五入(規程どおり)。Pythonのroundは偶数丸めなので使わない。"""
     return int(x * 100 + 0.5) / 100
@@ -857,10 +887,15 @@ def main():
     a1_seats = math.ceil(total_players * 0.2)
     a2_seats = math.ceil(total_players * 0.2)
 
+    kyu_elapsed, kyu_total = kyusoku_days(kyu_from, kyu_to, kyu_last)
+    kyu_pace = {c: kyusoku_pace_starts(KYU_REQ[c]["starts"], kyu_elapsed, kyu_total)
+                for c in KYU_REQ}
+
     def kyu_row(toban, t):
         d = t.doc()
         cls = latest_class.get(toban)
         req = KYU_REQ.get(cls, KYU_REQ["B1"])
+        pace = kyu_pace.get(cls, kyu_pace["B1"])
         ok_starts = d["starts"] >= req["starts"]
         ok_top2 = d["top2_rate"] is not None and d["top2_rate"] >= req["top2"]
         ok_top3 = d["top3_rate"] is not None and d["top3_rate"] >= req["top3"]
@@ -870,6 +905,8 @@ def main():
             "top2_rate": d["top2_rate"], "top3_rate": d["top3_rate"],
             "ok_starts": ok_starts, "ok_top2": ok_top2, "ok_top3": ok_top3,
             "ok": ok_starts and ok_top2 and ok_top3,
+            # 出走だけを「期の経過ぶんのペース」で見たもの。X投稿の「圏内ペース」はこちら。
+            "ok_pace": d["starts"] >= pace and ok_top2 and ok_top3,
         }
 
     def kyu_list(cls):
@@ -898,6 +935,9 @@ def main():
         "generated_at": generated_at,
         "period": {"from": kyu_from, "to": kyu_to, "label": kyu_label, "applies": kyu_apply},
         "data_to": kyu_last,
+        # 出走ペースの物差し(ok_pace の判定に使った値)。
+        "pace": {"days_elapsed": kyu_elapsed, "days_total": kyu_total,
+                 "b1_starts": kyu_pace["B1"], "b2_starts": kyu_pace["B2"]},
         "note": "勝率はG3・一般競走の着順点表から自前で再現した参考値です。"
                 "B級の完全一致は約95%（SG・G1等の加点は再現できないためA級は対象外）。"
                 "公式の発表と食い違う場合は公式が正です。",

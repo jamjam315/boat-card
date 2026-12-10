@@ -28,6 +28,18 @@ generated_at は再生成のたびに動くので、中身が同じでも「変�
   - 同じ日に2回は投稿しない（last_posted_date で見張る）
   - 投稿は x_post.post() 経由。1実行1投稿・リトライ無し・失敗は非0終了
   - 投稿に失敗したら状態を更新しない。翌日、同じ変化がもう一度拾われて投稿される
+
+【「圏内」は出走ペースで数える】(2026-12-10)
+出走70回(B2は50回)は審査期間6か月ぶんの合計なので、期が替わってしばらくは誰も
+届かない。kyusoku.json の ok(実際に全要件を満たした)だけを圏内に数えていたため、
+2026-11-01 の期替わりから毎晩「圏内: B1 0人／B2 0人」「首位は2走の選手」と
+投稿していた。いまは ok_pace(出走は期の経過ぶんのペースで見る。作るのは
+build_player_career.py)を圏内として数え、文面でも「圏内ペース」と呼ぶ。
+  - 首位・週次まとめは「圏内ペースの選手の中での」順位。数走だけの選手を首位と呼ばない
+  - 圏内が0人のときは、首位交代も週次まとめも出さない(0人を知らせる投稿をしない)
+  - 物差し(basis)が前回の状態と違う回は、判定せず状態の取り直しだけをする。
+    物差しが替わっただけで「百何十人が圏内入り」と投げないため
+  - ok_pace を持たない古い kyusoku.json も読める(そのときは従来どおり ok で数える)
 """
 import argparse
 import datetime
@@ -63,24 +75,49 @@ def md(date_iso):
     return f"{d.month}/{d.day}"
 
 
+def basis(doc):
+    """圏内を数える物差し。"pace"(出走はペースで見る)か "starts"(実際の回数)。
+
+    kyusoku.json に pace が入っていれば "pace"。入っていない古い形式は "starts"。"""
+    return "pace" if doc.get("pace") else "starts"
+
+
+def in_zone(doc, r):
+    """この行を「圏内」に数えるか。"""
+    if basis(doc) == "pace":
+        return bool(r.get("ok_pace"))
+    return bool(r["ok"])
+
+
+def zone_rows(doc, key):
+    """圏内の行だけを、順位の高い順に。"""
+    rows = [r for r in doc.get(key, []) if in_zone(doc, r)]
+    rows.sort(key=lambda r: r["rank"])
+    return rows
+
+
+def zone_word(doc):
+    return "圏内ペース" if basis(doc) == "pace" else "圏内"
+
+
 def snapshot(doc):
     """状態ファイルに残す最小の形。{toban: {ok, rank}} だけ持つ。
+    ok は「圏内に数えたか」(物差しは状態の basis に残す)。
 
     名前・勝率まで持たせない。次回の kyusoku.json から引けるものを二重に
     持つと、片方だけ古くなったときに食い違うため。"""
     out = {}
     for key in ("b1", "b2"):
-        out[key] = {r["toban"]: {"ok": bool(r["ok"]), "rank": r["rank"]}
+        out[key] = {r["toban"]: {"ok": in_zone(doc, r), "rank": r["rank"]}
                     for r in doc.get(key, [])}
     return out
 
 
-def rank1_toban(m):
-    """マップから rank=1 の登番を取り出す。無ければ None。"""
-    for toban, v in m.items():
-        if v.get("rank") == 1:
-            return toban
-    return None
+def leader_toban(m):
+    """マップから「圏内でいちばん順位が高い」登番を取り出す。圏内が居なければ None。"""
+    ok = [(v.get("rank"), toban) for toban, v in m.items()
+          if v.get("ok") and v.get("rank") is not None]
+    return min(ok)[1] if ok else None
 
 
 def find_entrants(doc, prev_map, key):
@@ -92,9 +129,7 @@ def find_entrants(doc, prev_map, key):
     圏外落ち（True→False）は拾わない。名前を出さないと決めている。"""
     prev = prev_map.get(key, {})
     out = []
-    for r in doc.get(key, []):
-        if not r["ok"]:
-            continue
+    for r in zone_rows(doc, key):
         before = prev.get(r["toban"])
         if before is None or not before.get("ok"):
             out.append(r)
@@ -103,17 +138,30 @@ def find_entrants(doc, prev_map, key):
 
 
 def counts(doc):
-    return (sum(1 for r in doc.get("b1", []) if r["ok"]),
-            sum(1 for r in doc.get("b2", []) if r["ok"]))
+    return len(zone_rows(doc, "b1")), len(zone_rows(doc, "b2"))
 
 
 def footer(doc):
     b = doc["border"]
     n1, n2 = counts(doc)
+    if basis(doc) == "pace":
+        # 期の途中は出走70回に届いた人数(qualified_count)が0〜少数で当たり前なので、
+        # それを並べない。代わりに、いま何走以上を圏内ペースと数えているかを添える。
+        p = doc["pace"]
+        return (f"圏内ペース: B1 {n1}人／B2 {n2}人\n"
+                f"※出走は期の途中のためペースで判定（B1 {p['b1_starts']}走〜／B2 {p['b2_starts']}走〜）\n"
+                f"{TAGS}")
     # 定員(658)は登録選手数から毎回計算される値。固定で書くと期替わりで黙って壊れる。
     return (f"圏内: B1 {n1}人／B2 {n2}人\n"
             f"※出走{MIN_STARTS_TEXT}回以上 {b['qualified_count']}/{b['a_seats_total']}人\n"
             f"{TAGS}")
+
+
+def clear_phrase(rows):
+    """「3要件クリア」と言い切ってよいのは、出走回数も実際に届いている(ok)ときだけ。"""
+    if all(r["ok"] for r in rows):
+        return "3要件クリア✅"
+    return "出走ペース・2連対率・3連対率をクリア✅"
 
 
 def names_phrase(rows, limit=3):
@@ -135,28 +183,29 @@ def text_border(doc):
 
 
 def text_entry(doc, key, rows, name_limit=3):
-    head = f"{names_phrase(rows, name_limit)}、{LABEL[key]}の昇級圏内に浮上。"
+    head = f"{names_phrase(rows, name_limit)}、{LABEL[key]}の昇級{zone_word(doc)}に浮上。"
     if len(rows) == 1:
-        detail = f"勝率{rows[0]['rate']}・{rows[0]['starts']}走で3要件クリア✅"
+        detail = f"勝率{rows[0]['rate']}・{rows[0]['starts']}走で{clear_phrase(rows)}"
     else:
         # 複数人のときに1人ぶんの勝率だけ書くと、誰の数字か分からなくなる。
-        detail = "いずれも3要件クリア✅"
+        detail = f"いずれも{clear_phrase(rows)}"
     return (f"昇級ボーダーウォッチ {md(doc['data_to'])}🚤\n"
             f"{head}\n{detail}\n{footer(doc)}")
 
 
 def text_lead_change(doc, key, row):
     return (f"昇級ボーダーウォッチ {md(doc['data_to'])}🚤\n"
-            f"{LABEL[key]}圏で首位交代。\n"
+            f"{LABEL[key]}の{zone_word(doc)}で首位交代。\n"
             f"新首位は{row['name']}選手（勝率{row['rate']}・{row['starts']}走）。\n"
             f"{footer(doc)}")
 
 
 def text_weekly(doc):
-    top = doc.get("b1", [])[:3]
+    # 圏内の選手の中での上位。数走だけで勝率が高い選手を「上位」と並べない。
+    top = zone_rows(doc, "b1")[:3]
     line = "／".join(f"{i + 1}位 {r['name']} {r['rate']}" for i, r in enumerate(top))
     return (f"今週の昇級ボーダーウォッチ🚤\n"
-            f"B1→A2圏 上位{len(top)}名\n"
+            f"B1→A2 {zone_word(doc)}の上位{len(top)}名\n"
             f"{line}\n{footer(doc)}")
 
 
@@ -187,6 +236,12 @@ def decide(doc, state, today):
     if was_border is None and now_border is not None:
         return "border", text_border(doc)
 
+    # 物差しが前回と違う回は、ここから下の「前回との比較」をしない。
+    # (ok→ok_pace に替わった回は、前回 False だった全員が「圏内入り」に見えてしまう)
+    if state.get("basis", "starts") != basis(doc):
+        return None, ("圏内の数え方が前回の状態と違うため、今回は状態の取り直しだけをします"
+                      f"（{state.get('basis', 'starts')} → {basis(doc)}）")
+
     # 2. 圏内入り。B1→A2 のほうがニュース性が高いので先に見る。
     for key in ("b1", "b2"):
         rows = find_entrants(doc, prev_map, key)
@@ -196,10 +251,10 @@ def decide(doc, state, today):
                 return "entry", t
             print(f"[watch] {key} の圏内入りが長すぎて収まりませんでした（{len(rows)}名）")
 
-    # 3. 首位交代
+    # 3. 首位交代（圏内の選手の中での首位。圏内が居ない側は見ない）
     for key in ("b1", "b2"):
-        before = rank1_toban(prev_map.get(key, {}))
-        rows = doc.get(key, [])
+        before = leader_toban(prev_map.get(key, {}))
+        rows = zone_rows(doc, key)
         if not rows or before is None:
             continue
         now = rows[0]
@@ -208,6 +263,8 @@ def decide(doc, state, today):
 
     # 4. 日曜だけ、変化が無くてもまとめを出す
     if today.weekday() == 6:
+        if not zone_rows(doc, "b1"):
+            return None, "日曜ですが、B1→A2の圏内がまだ0人のため、まとめは投稿しません"
         return "weekly", text_weekly(doc)
 
     return None, "伝えるほどの変化がありませんでした（日曜でもないため投稿しません）"
@@ -222,6 +279,7 @@ def save_state(doc, state, path):
         "data_to": doc["data_to"],
         "last_posted_date": state.get("last_posted_date"),
         "border_rate_estimate": doc["border"].get("border_rate_estimate"),
+        "basis": basis(doc),
         "b1": snap["b1"],
         "b2": snap["b2"],
     }
