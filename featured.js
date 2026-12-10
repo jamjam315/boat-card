@@ -1,1 +1,1 @@
-window.FEATURED = {"date": "2026-12-10", "toban": "4044", "name": "湯川浩司", "k": "A1", "age": 46, "br": "大阪", "catch": "蒲郡巧者", "basis": "蒲郡で際立って好成績のため（詳しくは下の「当地」欄）", "venue": "蒲郡", "races": [2, 6], "reason": "home"};
+window.FEATURED = {"date": "2026-12-11", "toban": "4044", "name": "湯川浩司", "k": "A1", "age": 46, "br": "大阪", "catch": "蒲郡の逃げ切り屋", "basis": "蒲郡で際立って好成績、かつ「逃げ」が持ち味のため（詳しくは下の「当地」欄）", "venue": "蒲郡", "races": [4], "reason": "home"};
