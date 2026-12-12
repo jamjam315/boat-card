@@ -1,1 +1,1 @@
-window.FEATURED = {"date": "2026-12-12", "toban": "3557", "name": "太田和美", "k": "A1", "age": 53, "br": "大阪", "catch": "徳山巧者", "basis": "徳山で際立って好成績のため（詳しくは下の「当地」欄）", "venue": "徳山", "races": [7, 12], "reason": "home"};
+window.FEATURED = {"date": "2026-12-13", "toban": "3557", "name": "太田和美", "k": "A1", "age": 53, "br": "大阪", "catch": "徳山巧者", "basis": "徳山で際立って好成績のため（詳しくは下の「当地」欄）", "venue": "徳山", "races": [2, 11], "reason": "home"};
