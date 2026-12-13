@@ -67,7 +67,20 @@ jobs:
         id: fresh
         env:
           SKIP_IF_FRESH: ${{ inputs.skip_if_fresh }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
+          # GitHubの定時便(schedule)は何時間も遅れて、夜中に動くことがある。日付が変わった後だと
+          # 「本日ぶんはまだ」と判定して番組表を取りに行くが、公開前なので失敗する
+          # (2026-12-14 02:25 の便が失敗し、サイトは13日ぶんのままだった)。
+          # 定時便で、かつ日本時間7時前なら、取りに行かずに正常終了する。
+          # 手動実行と、Supabaseから起動する07:37の便(どちらも workflow_dispatch)には効かない。
+          hour=$(TZ=Asia/Tokyo date +%H)
+          if [ "${EVENT_NAME}" = "schedule" ] && [ "$hour" -lt 7 ]; then
+            echo "定時便が ${hour}時(JST)に動きました。番組表の公開前なので、何もせず終わります"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
           # 手動実行で明示的にOFFにした時だけ、取得済みでも作り直す。
           # scheduleからの実行では空になるので、この分岐には入らない。
           if [ "${SKIP_IF_FRESH}" = "false" ]; then
