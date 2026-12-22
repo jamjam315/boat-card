@@ -1,1 +1,1 @@
-window.FEATURED = {"date": "2026-12-22", "toban": "4072", "name": "森永淳", "k": "A1", "age": 45, "br": "佐賀", "catch": "若松巧者", "basis": "若松で際立って好成績のため（詳しくは下の「当地」欄）", "venue": "若松", "races": [5, 11], "reason": "home"};
+window.FEATURED = {"date": "2026-12-23", "toban": "4988", "name": "牟田奨太", "k": "B1", "age": 29, "br": "静岡", "catch": "丸亀巧者", "basis": "丸亀で際立って好成績のため（詳しくは下の「当地」欄）", "venue": "丸亀", "races": [1, 9], "reason": "home"};
