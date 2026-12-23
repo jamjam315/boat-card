@@ -1,1 +1,1 @@
-window.FEATURED = {"date": "2026-12-23", "toban": "4988", "name": "牟田奨太", "k": "B1", "age": 29, "br": "静岡", "catch": "丸亀巧者", "basis": "丸亀で際立って好成績のため（詳しくは下の「当地」欄）", "venue": "丸亀", "races": [1, 9], "reason": "home"};
+window.FEATURED = {"date": "2026-12-24", "toban": "4988", "name": "牟田奨太", "k": "B1", "age": 29, "br": "静岡", "catch": "丸亀巧者", "basis": "丸亀で際立って好成績のため（詳しくは下の「当地」欄）", "venue": "丸亀", "races": [5], "reason": "home"};
