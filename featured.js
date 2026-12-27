@@ -1,1 +1,1 @@
-window.FEATURED = {"date": "2026-12-27", "toban": "4738", "name": "清埜翔子", "k": "A2", "age": 34, "br": "埼玉", "catch": "住之江巧者", "basis": "住之江で際立って好成績のため（詳しくは下の「当地」欄）", "venue": "住之江", "races": [1, 7], "reason": "home"};
+window.FEATURED = {"date": "2026-12-28", "toban": "5150", "name": "坂本雄紀", "k": "A1", "age": 31, "br": "群馬", "catch": "多摩川巧者", "basis": "多摩川で際立って好成績のため（詳しくは下の「当地」欄）", "venue": "多摩川", "races": [10], "reason": "home"};
