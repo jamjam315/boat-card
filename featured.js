@@ -1,1 +1,1 @@
-window.FEATURED = {"date": "2026-12-29", "toban": "5150", "name": "坂本雄紀", "k": "A1", "age": 31, "br": "群馬", "catch": "多摩川巧者", "basis": "多摩川で際立って好成績のため（詳しくは下の「当地」欄）", "venue": "多摩川", "races": [5, 12], "reason": "home"};
+window.FEATURED = {"date": "2026-12-30", "toban": "5150", "name": "坂本雄紀", "k": "A1", "age": 31, "br": "群馬", "catch": "多摩川のまくり十八番", "basis": "多摩川で際立って好成績、かつ「まくり」が持ち味のため（詳しくは下の「当地」欄）", "venue": "多摩川", "races": [6, 10], "reason": "home"};
