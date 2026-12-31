@@ -1,1 +1,1 @@
-window.FEATURED = {"date": "2026-12-31", "toban": "4205", "name": "山口剛", "k": "A1", "age": 43, "br": "広島", "catch": "宮島の逃げ切り屋", "basis": "宮島で際立って好成績、かつ「逃げ」が持ち味のため（詳しくは下の「当地」欄）", "venue": "宮島", "races": [7, 12], "reason": "home"};
+window.FEATURED = {"date": "2027-01-01", "toban": "4205", "name": "山口剛", "k": "A1", "age": 43, "br": "広島", "catch": "宮島の逃げ切り屋", "basis": "宮島で際立って好成績、かつ「逃げ」が持ち味のため（詳しくは下の「当地」欄）", "venue": "宮島", "races": [4, 11], "reason": "home"};
